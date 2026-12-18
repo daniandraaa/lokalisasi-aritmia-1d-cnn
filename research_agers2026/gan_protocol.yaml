@@ -1,0 +1,54 @@
+version: 1
+study: agers_full334_nested_cnn_gan_followup
+created: '2026-10-23'
+baseline_run: 20261022_full334_nested_v1
+baseline_hash: 47e8961ea373a3ed1d1782ed516fc09becc3bfcbe4d8538fcb850b944098acaf
+interpretation: exploratory_internal_nested_followup_designed_after_inspection_of_no_gan_baseline
+cohort_and_classifier: inherit_frozen_baseline_protocol_without_changes_except_training_augmentation
+gan:
+  recipe: research_v7/protocol.yaml
+  recipe_fields: [generator, training, generation, quality_gate, fidelity]
+  conditional_classes: [source_LVOT, RVOT_cusp, RVOT_septal_freewall_other]
+  cusp: [LC, AC, RC]
+  other: [PosteriorSeptal, AnteriorSeptal, FreeWall, RVOTOther]
+  missing_fine_RVOT: exclude_from_GAN_only_retain_for_CNN_and_all_evaluation
+  source_LVOT: include_all_source_Left_including_Summit_and_missing_fine
+  expected_eligible: 295
+  expected_condition_counts: [77, 124, 94]
+  reference_fraction: 0.2
+  reference_split_seed: 6042
+  reference_max_windows_per_patient: 3
+  amplitude_scale: median_GAN_fit_patient_RMS_from_up_to_three_windows
+  seed: 42
+  seed_rule: seed_plus_100_outer_plus_1000_inner_where_outer_refit_uses_inner_zero
+  fresh_generator_scopes: each_inner_training_partition_and_each_outer_training_partition
+  synthetic_reuse: same_GAN_for_three_candidates_in_one_partition_and_five_outer_refit_seeds
+  reference_role: engineering_QC_only_never_classifier_validation_or_outer_test
+  failed_quality_policy: stop_entire_run_no_gate_relaxation_no_seed_retry_no_silent_fallback
+augmentation:
+  rule: replace_one_of_four_windows_with_same_binary_class_synthetic_window
+  short_bags: unchanged
+  conditional_to_binary: {'0': 0, '1': 1, '2': 1}
+  synthetic_preprocessing: generated_in_denoised_native_space_then_classifier_training_scaler
+  scaler_fit: real_classifier_training_patients_only
+  real_window_rng: match_baseline_seed_plus_10000
+  augmentation_rng: independent_seed_plus_40000_saved_on_resume
+selection:
+  candidates: identical_three_baseline_CNN_candidates
+  refit_epochs: median_inner_best_epoch_of_selected_candidate
+  outer_test_threshold: 0.5
+  outer_threshold_tuning: false
+  outer_results_for_GAN_or_CNN_tuning: false
+comparison:
+  RF: reuse_completed_baseline_RF_OOF_on_exact_same_folds_and_patients
+  CNN_without_GAN: reuse_completed_baseline_CNN_OOF_on_exact_same_folds_and_patients
+  estimand: independently_inner_tuned_pipelines_not_isolated_causal_effect_of_GAN
+  primary: pooled_334_patient_five_seed_outer_OOF_macro_f1
+  intervals: paired_stratified_patient_bootstrap_2000_conditional_descriptive
+  external_validation: false
+  target_score_guarantee: none
+execution:
+  cpu_threads: 4
+  minimum_free_gib: 3
+  expected_GAN_fits: 20
+  expected_CNN_fits: 70

@@ -1,0 +1,25 @@
+version: 1
+defined_before_outer_results_used_for_deployment: true
+purpose: refit_evaluated_learning_procedure_on_all_334_patients_for_gateway
+requires_complete_nested_evaluation: true
+selection:
+  folds: 3
+  seed: 20261023
+  candidates: same_three_per_family_as_primary_protocol
+  metric: mean_inner_patient_macro_f1
+  tie_break: [lower_inner_sd, candidate_id]
+  final_cnn_epochs: median_selected_candidate_best_epoch_over_three_folds
+  uses_nested_outer_test_scores: false
+seeds: [42, 43, 44, 45, 46]
+inference:
+  device: cpu
+  cnn_threads: 4
+  rf_jobs_per_forest: 1
+  window_chunk: 4
+  threshold: 0.5
+  source_for_chunk_choice: results/agers_revision/20261022_cpu_window_chunks_v1
+  interpretation_chunk_choice: posthoc_engineering_optimization_on_historical_workload
+reference_predictions:
+  patients: all_334
+  purpose: implementation_parity_only_not_diagnostic_accuracy
+  records_used_in_training: true

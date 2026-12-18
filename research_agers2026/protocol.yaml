@@ -1,0 +1,94 @@
+version: 1
+study: agers_full_cohort_nested_cnn_rf
+created: '2026-10-22'
+interpretation: internal_nested_evaluation_after_prior_exploration_not_external_validation
+cohort:
+  metadata: Diagnosis.xlsx
+  signals: PVCVTRawECGData
+  label_field: LeftRight
+  label_map: {Left: 0, Right: 1}
+  class_names: [LVOT, RVOT]
+  expected_patients: 334
+  expected_class_counts: [77, 257]
+  require_fine_sublocation: false
+  include_summit_as_source_lvot: true
+  include_pvc_and_vt: true
+  invalid_signal_policy: fail_for_review_never_silently_exclude
+  source: https://www.nature.com/articles/s41597-020-0440-8.pdf
+signal:
+  sampling_rate: 2000
+  window: 5000
+  step: 2500
+  leads: [I, II, III, aVR, aVL, aVF, V1, V2, V3, V4, V5, V6]
+  unit: dataset_native
+  preprocessing:
+    highpass_hz: 0.5
+    highpass_order: 4
+    implementation: sosfiltfilt
+    wavelet: coif5
+    level: 5
+    threshold: per_level_SURE_soft
+split:
+  outer_folds: 5
+  inner_folds: 3
+  seed: 20261022
+  unit: patient
+  shuffle: true
+cnn:
+  n_leads: 12
+  n_classes: 2
+  cnn_channels: [32, 64, 128, 256]
+  cnn_kernels: [7, 5, 3, 3]
+  fc_dropout: 0.3
+  augmentation: none
+  candidates:
+    - {id: C1, learning_rate: 0.0001, batch_size: 16}
+    - {id: C2, learning_rate: 0.0005, batch_size: 16}
+    - {id: C3, learning_rate: 0.001, batch_size: 16}
+rf:
+  features: morphology_rr_132_from_research_v11
+  candidates:
+    - {id: R1, max_depth: null, min_samples_leaf: 1}
+    - {id: R2, max_depth: 8, min_samples_leaf: 2}
+    - {id: R3, max_depth: 16, min_samples_leaf: 4}
+  n_estimators: 500
+  max_features: sqrt
+  class_weight: balanced
+  imputation: training_median_keep_empty_features
+  n_jobs: 1
+training:
+  optimizer: AdamW
+  weight_decay: 0.0001
+  epochs: 100
+  patience: 15
+  scheduler_t_max: 100
+  minimum_lr: 0.000001
+  gradient_clip: 1.0
+  windows_per_patient_bag: 4
+  inner_seed: 42
+  outer_seeds: [42, 43, 44, 45, 46]
+  evaluation_segment_chunk: 16
+  cpu_threads: 4
+selection:
+  metric: mean_inner_patient_macro_f1
+  tie_break: [lower_inner_sd, candidate_id]
+  outer_refit_epochs: median_inner_best_epoch_of_selected_candidate
+  outer_test_for_early_stopping: false
+  outer_test_for_selection: false
+evaluation:
+  primary: five_seed_ensemble_pooled_outer_oof_patient_macro_f1
+  threshold: 0.5
+  threshold_rule: rvot_if_probability_strictly_greater_than_threshold
+  secondary: [roc_auc, accuracy, balanced_accuracy, lvot_sensitivity, rvot_sensitivity]
+  bootstrap_resamples: 2000
+  bootstrap_seed: 20261022
+  bootstrap_scope: descriptive_conditional_on_fitted_models_not_full_training_uncertainty
+  fold_seed_significance_tests: false
+  subgroups: [all, pvc_only, no_summit, historical_289]
+  subgroup_rule: subset_same_oof_predictions_no_retraining_no_threshold_selection
+historical:
+  old_result: results/agers_2026
+  old_data: results/research_v2/20260930_anatomy_fs2000_v2/data/patients.json
+  old_gan: not_reused_in_new_splits
+  old_holdout: previously_inspected_not_an_independent_test_after_recombination
+  deployment_models: remain_frozen_until_new_evaluation_complete

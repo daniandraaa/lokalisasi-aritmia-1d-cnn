@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PVC Origin · ECG Localization</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><img src="/favicon.svg" alt="" width="34" height="34"><span>PVC<span class="brand-light"> Origin</span><small>ECG RESEARCH WORKSPACE</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span> ECG localization <span class="nav-dot"></span></a>
+      <a class="nav-link" href="#comparison"><span class="nav-icon">▤</span> CNN and Random Forest</a>
+      <a class="nav-link" href="#sessions"><span class="nav-icon">≋</span> Session history</a>
+      <a class="nav-link" href="#protocol"><span class="nav-icon">⌘</span> Model protocol</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="research-icon">R</div><div><strong>Research prototype</strong><small>AGERS · Application study</small></div>
+    </div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar"><div><span class="breadcrumb">Workspace</span><span class="slash">/</span> ECG Localization</div><div class="top-meta"><span class="status-dot" id="server-dot"></span><span id="server-status">Connecting to server</span><span class="avatar">EC</span></div></header>
+
+    <main id="overview">
+      <section class="page-heading">
+        <div><div class="eyebrow"><span></span> OUTFLOW-TRACT ORIGIN PREDICTION</div><h1>Every signal has an origin.</h1><p>Localize LVOT and RVOT origins from 12-lead ECGs using a 1D CNN.</p></div>
+        <div class="heading-actions"><a class="button secondary" href="#comparison">CNN / RF ↘</a><button class="button secondary" id="export-button"><span>↓</span> Export session results</button></div>
+      </section>
+
+      <div class="notice"><span class="notice-symbol">i</span><p><strong>Research ECG dataset.</strong> Recordings are read directly from the project dataset, transferred over HTTP, and processed by the CNN once the complete recording has been received.</p><span class="mode-badge">DATASET</span></div>
+      <div id="error-message" class="error-message" role="alert" hidden></div>
+
+      <section class="protocol-metrics" aria-label="Active configuration">
+        <article><span class="metric-icon lavender">∿</span><div><span class="metric-label">ECG leads</span><strong>12 <small>leads</small></strong></div><span class="metric-note">Synchronized</span></article>
+        <article><span class="metric-icon mint">⌁</span><div><span class="metric-label">Sampling rate</span><strong>2,000 <small>Hz</small></strong></div><span class="metric-note">Native</span></article>
+        <article><span class="metric-icon sand">▥</span><div><span class="metric-label">Model window</span><strong>2.5 <small>seconds</small></strong></div><span class="metric-note">50% overlap</span></article>
+        <article><span class="metric-icon rose">◈</span><div><span class="metric-label">Active model</span><strong id="model-mode">1D CNN</strong></div><span class="metric-note" id="seed-note">Loading</span></article>
+      </section>
+
+      <div class="workspace-grid">
+        <div class="main-column">
+          <section class="panel acquisition-panel">
+            <div class="panel-heading"><div><span class="section-number">01</span><h2>Data source and acquisition</h2></div><span id="acquisition-badge" class="badge neutral">Ready to receive</span></div>
+            <div class="source-row"><div class="source-field"><label for="recording-select">ECG dataset recording</label><select id="recording-select" disabled><option>Loading recordings…</option></select></div><div class="speed-field"><label for="speed-select">Transfer speed</label><select id="speed-select"><option value="1">1× · original pace</option><option value="5" selected>5× · accelerated</option><option value="0">No delay</option></select></div><button class="button primary" id="start-button" disabled><span>▷</span> Process recording</button><button class="button stop" id="stop-button" hidden>Cancel</button></div>
+            <div class="source-caption"><span class="tiny-dot"></span><span id="dataset-caption">Source: the project 12-lead ECG dataset. Development recordings were also used to train the model.</span></div>
+            <div class="source-divider"><span>or use your own recording</span></div>
+            <label class="upload-zone" id="upload-zone" for="csv-upload"><span class="upload-icon">↥</span><div><strong>Upload a 12-lead ECG</strong><span>Raw CSV · 2000 Hz · 2.5–120 seconds · native dataset amplitudes</span></div><span class="upload-action">Choose file ↗</span><input type="file" id="csv-upload" accept=".csv,text/csv" class="visually-hidden"></label>
+          </section>
+
+          <section class="panel waveform-panel">
+            <div class="panel-heading"><div><span class="section-number">02</span><h2>Signal monitor</h2></div><div class="waveform-status"><span class="tiny-dot" id="wave-dot"></span><span id="wave-status">Waiting for data</span></div></div>
+            <div class="waveform-toolbar"><div><strong id="recording-alias">No recording selected</strong><span id="samples-caption">12 leads · relative amplitude</span></div><span class="chart-tag">ECG / AUTO SCALE</span></div>
+            <div class="canvas-wrap"><canvas id="ecg-canvas" aria-label="Received 12-lead ECG waveform" role="img"></canvas><div id="waveform-empty" class="waveform-empty"><span>∿</span><strong>Waiting for an ECG signal</strong><p>Select a dataset recording, upload a CSV, or connect an HTTP gateway.</p></div></div>
+            <div class="signal-footer"><span id="acquired-duration">0.00 s received</span><div class="progress-track"><span id="progress-bar"></span></div><span id="progress-label">0%</span></div>
+            <div class="pipeline" aria-label="Processing stages"><span data-stage="gateway"><i>1</i> Gateway</span><b>→</b><span data-stage="receiving"><i>2</i> Receiving</span><b>→</b><span data-stage="processing"><i>3</i> CNN inference</span><b>→</b><span data-stage="complete"><i>4</i> Final result</span></div>
+          </section>
+        </div>
+
+        <div class="result-column">
+          <section class="panel result-panel" aria-live="polite">
+            <div class="panel-heading"><div><span class="section-number">03</span><h2>Localization result</h2></div><span class="small-model-tag">CNN</span></div>
+            <div class="result-intro"><span class="result-overline">RECORD-LEVEL ORIGIN PREDICTION</span><div id="origin-label" class="origin-label">—</div><p id="origin-description">The result appears after the complete recording has been processed.</p></div>
+            <div class="anatomy-visual" aria-hidden="true">
+              <svg viewBox="0 0 280 170"><defs><linearGradient id="heart-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e9ed"/><stop offset="1" stop-color="#dfd9ee"/></linearGradient></defs><path class="heart-outline" d="M139 150C98 129 66 96 76 62C82 39 106 32 124 46L139 59L154 45C177 27 205 45 207 70C211 104 179 130 139 150Z"/><path class="heart-detail" d="M139 59C145 85 142 115 139 150M112 53C114 31 126 21 142 28M163 43L171 25M154 49L156 24"/><circle id="rvot-marker" class="anatomy-marker" cx="119" cy="68" r="11"/><circle id="lvot-marker" class="anatomy-marker" cx="159" cy="65" r="11"/><path class="anatomy-line" d="M109 64L79 42H41M170 61L197 35H239"/><text x="18" y="38">RVOT</text><text x="217" y="31">LVOT</text></svg>
+              <span>Orientation schematic · not a patient-specific anatomical map</span>
+            </div>
+            <div class="probability-list"><div><span>LVOT <small>Left ventricular outflow tract</small></span><strong id="lvot-probability">—</strong></div><div class="probability-track"><span id="lvot-bar" class="lvot-bar"></span></div><div><span>RVOT <small>Right ventricular outflow tract</small></span><strong id="rvot-probability">—</strong></div><div class="probability-track"><span id="rvot-bar" class="rvot-bar"></span></div></div>
+            <div class="probability-footnote">Model probabilities are uncalibrated. This research application predicts LVOT/RVOT origin; it does not automatically detect PVC events.</div>
+            <div class="rf-comparison"><div><span class="rf-icon">⌘</span><div><strong>Random Forest</strong><small>Morphology-based comparator</small></div></div><span id="rf-label">—</span></div><div id="agreement-note" class="agreement-note">Comparison becomes available after inference.</div>
+          </section>
+
+          <section class="panel timing-panel"><div class="panel-heading"><div><span class="timing-icon">◷</span><h2>Processing time</h2></div><span class="badge neutral">Measured</span></div><dl><div><dt>CNN preprocessing</dt><dd id="time-preprocessing">—</dd></div><div><dt>CNN inference <span id="time-model-count"></span></dt><dd id="time-cnn">—</dd></div><div><dt>RF features + inference</dt><dd id="time-rf">—</dd></div><div class="timing-total"><dt>Total server processing</dt><dd id="time-total">—</dd></div><div><dt>Client session time</dt><dd id="time-e2e">—</dd></div></dl><p>Session time includes recording transfer and network time. Model processing time is measured separately.</p></section>
+        </div>
+      </div>
+
+      <section class="panel comparison-panel" id="comparison">
+        <div class="panel-heading"><div><span class="section-number">04</span><h2>CNN and Random Forest</h2></div><button class="text-button" id="comparison-export">↓ Export comparison</button></div>
+        <div class="comparison-controls"><div><strong>Prediction performance</strong><p>Patient-level evaluation results from completed experiments, including the tuned XGBoost comparator and the GAN ablation.</p></div><div><label for="evaluation-scope">Evaluation source</label><select id="evaluation-scope"><option value="cv" selected>Loading evaluation…</option></select></div></div>
+        <p class="evaluation-note" id="evaluation-note">Loading evaluation results…</p>
+        <div class="comparison-kpis"><article><span><i class="legend-dot cnn-dot"></i>Macro-F1 CNN</span><strong id="cnn-f1-score">—</strong><small id="cnn-accuracy-score">Accuracy —</small></article><article><span><i class="legend-dot rf-dot"></i>Macro-F1 Random Forest</span><strong id="rf-f1-score">—</strong><small id="rf-accuracy-score">Accuracy —</small></article><article><span>Macro-F1 difference: CNN − RF</span><strong id="f1-difference">—</strong><small>macro-F1 units · same evaluation</small></article></div>
+        <div class="prediction-comparison-grid"><div class="metric-chart"><div class="chart-heading"><h3>Score comparison</h3><div class="chart-legend" id="metric-comparison-legend"><span><i class="legend-dot cnn-dot"></i>CNN</span><span><i class="legend-dot rf-dot"></i>Random Forest</span></div></div><div id="metric-comparison-chart"></div></div><div class="comparison-table-wrap"><table class="comparison-table"><thead><tr id="metric-comparison-head"><th>METRIC</th><th>CNN</th><th>RANDOM FOREST</th></tr></thead><tbody id="metric-comparison-table"><tr><td colspan="3">Loading evaluation…</td></tr></tbody></table></div></div>
+        <div class="confusion-section"><div class="chart-heading"><h3>Confusion matrix</h3><span class="evaluation-note" id="confusion-note"></span></div><div class="confusion-grid" id="confusion-grid"></div></div>
+        <p class="evaluation-limitation" id="evaluation-limitation"></p>
+        <div class="efficiency-section"><div class="efficiency-heading"><div><h3>Processing efficiency</h3><p id="efficiency-recording">Select a recording in the data source section to benchmark both models.</p></div><div class="efficiency-actions"><label class="visually-hidden" for="benchmark-repeats">Number of repetitions</label><select id="benchmark-repeats"><option value="5">5 repetitions</option><option value="10" selected>10 repetitions</option><option value="20">20 repetitions</option></select><button class="button primary" id="measure-efficiency">◷ Measure efficiency</button></div></div>
+          <div class="efficiency-summary"><article><span><i class="legend-dot cnn-dot"></i>Pipeline CNN · median</span><strong id="cnn-pipeline-time">—</strong><small>Preprocessing + inference</small></article><article><span><i class="legend-dot rf-dot"></i>Pipeline RF · median</span><strong id="rf-pipeline-time">—</strong><small>Feature extraction + inference</small></article><article><span>RF / CNN time ratio</span><strong id="pipeline-ratio">—</strong><small id="pipeline-ratio-note">Calculated from actual measurements</small></article></div>
+          <div class="table-scroll"><table class="efficiency-table"><thead><tr><th>PROCESSING STAGE</th><th>MEAN</th><th>MEDIAN / P50</th><th>P95</th></tr></thead><tbody id="efficiency-table"><tr><td colspan="4" class="empty-table">Click Measure efficiency to benchmark the selected recording.</td></tr></tbody></table></div>
+          <p class="evaluation-note" id="efficiency-note">Measurements use the same CPU, one warm-up, and timed repetitions. Acquisition and network times are recorded separately within each session.</p>
+        </div>
+      </section>
+
+      <section class="panel sessions-panel" id="sessions"><div class="panel-heading"><div><h2>Session history</h2><span class="count-badge" id="session-count">0</span></div><button class="text-button" id="refresh-button">↻ Refresh</button></div><div class="table-scroll"><table><thead><tr><th>RECORDING</th><th>SOURCE</th><th>DURATION</th><th>CNN</th><th>RANDOM FOREST</th><th>STATUS</th><th></th></tr></thead><tbody id="session-table"><tr><td colspan="7" class="empty-table">Your sessions will appear here.</td></tr></tbody></table></div><div class="history-note">Shows sessions from the current server process. CSV exports also include saved session summaries from previous runs.</div></section>
+
+      <section class="panel protocol-panel" id="protocol"><div class="panel-heading"><div><h2>Protocol and gateway connection</h2></div><span class="badge neutral" id="model-fingerprint">Loading model…</span></div><div class="protocol-grid"><div><h3>The same pipeline used in the experiments</h3><p>A 0.5 Hz high-pass filter, level-5 coif5 DWT, development-set scaler, and complete 5000-point windows with 50% overlap. Probabilities are averaged across windows and model seeds.</p><p>Forward–backward filtering uses the entire recording. The final prediction is made after acquisition finishes; any trailing segment shorter than a complete window is excluded from CNN inference.</p></div><div><h3>HTTP gateway</h3><p>A separate gateway can stream dataset recordings to this server in sequence. Physical-sensor integration requires separate validation for 12 leads, 2000 Hz, and the native dataset amplitude scale.</p><code id="gateway-command">python -m iot_localization.gateway ECG.csv --speed 1</code><details class="connection-settings"><summary>Gateway access key</summary><label for="gateway-token">Bearer token (if authentication is required)</label><div><input id="gateway-token" type="password" autocomplete="off" placeholder="Gateway key"><button class="button secondary" id="save-token-button">Connect</button></div></details></div></div></section>
+      <footer><span>PVC Origin <b>·</b> ECG Research Workspace</span><span>12-lead ECG <b>·</b> Record-level prediction <b>·</b> CPU inference</span></footer>
+    </main>
+  </div>
+</body>
+</html>
