@@ -72,3 +72,7 @@ D. P. Ilham and S. Mandala, "Outflow-Tract Arrhythmia Localization Using a Compa
 ---
 
 *English summary.* This repository contains the final code for an undergraduate thesis on localizing outflow-tract ventricular arrhythmias (LVOT vs. RVOT) from 12-lead ECGs with a compact 1D CNN ensemble, served through a web-based IoT gateway. Data, trained weights, and experiment outputs are not included.
+
+## Lisensi
+
+Kode dirilis dengan [lisensi MIT](LICENSE). Basis data Ningbo tunduk pada lisensinya sendiri dan tidak disertakan di repositori ini.
